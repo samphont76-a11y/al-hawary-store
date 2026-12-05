@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الهوارى ستور</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101827;color:white;font-family:Arial,sans-serif;padding:15px}
+h2{text-align:center;color:#62b5ff}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}
+.toolbar>*{padding:11px;border:0;border-radius:7px}
+button{background:#1675d1;color:white;cursor:pointer}
+input,select{background:#263448;color:white;border:1px solid #53647a;border-radius:5px;padding:9px;min-width:90px}
+#search{width:100%;margin:10px 0}
+.tablebox{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:1150px;background:#1b293b}
+th,td{border:1px solid #40516a;padding:7px;text-align:center}
+th{background:#263e5c}
+td input,td select{width:100%;min-width:75px}
+.profit{font-weight:bold;color:#50e6a1}
+.del{background:#b52d3c;padding:7px}
+</style>
+</head>
+<body>
+<h2>الهوارى ستور</h2>
+<div class="toolbar">
+<select id="branch">
+<option value="old">المحل القديم</option>
+<option value="new">المحل الجديد</option>
+</select>
+<button onclick="addRow()">+ إضافة جهاز</button>
+</div>
+<input id="search" placeholder="ابحث عن الجهاز أو السيريال..." oninput="render()">
+<div class="tablebox">
+<table>
+<thead><tr>
+<th>رقم</th><th>اسم الجهاز</th><th>السيريال</th><th>المساحة</th><th>ر</th><th>ب</th>
+<th>شراء</th><th>بيع</th><th>حالة الجهاز</th><th>تاريخ</th><th>التفاصيل</th><th>الربح</th><th>حذف</th>
+</tr></thead>
+<tbody id="rows"></tbody>
+</table>
+</div>
+<script>
+let branch=document.getElementById('branch');
+let data={old:[],new:[]};
+function load(){
+ try{
+ data.old=JSON.parse(localStorage.getItem('hawary_old'))||[];
+ data.new=JSON.parse(localStorage.getItem('hawary_new'))||[];
+ }catch(e){}
+}
+function save(){
+ localStorage.setItem('hawary_old',JSON.stringify(data.old));
+ localStorage.setItem('hawary_new',JSON.stringify(data.new));
+}
+function current(){return data[branch.value]}
+function addRow(){
+ current().push({name:'',serial:'',storage:'',ram:'',battery:'',buy:'',sell:'',status:'متاح',date:'',details:''});
+ save();render();
+}
+function render(){
+ let q=document.getElementById('search').value.toLowerCase();
+ let arr=current();
+ arr.sort((a,b)=>(a.status==='مباع')-(b.status==='مباع'));
+ let html='';
+ arr.forEach((x,i)=>{
+  let profit=(Number(x.sell)||0)-(Number(x.buy)||0);
+  let searchable=Object.values(x).join(' ').toLowerCase();
+  if(!searchable.includes(q))return;
+  html+=`<tr>
+  <td>${i+1}</td>
+  <td><input value="${esc(x.name)}" onchange="edit(${i},'name',this.value)"></td>
+  <td><input value="${esc(x.serial)}" onchange="edit(${i},'serial',this.value)"></td>
+  <td><input value="${esc(x.storage)}" onchange="edit(${i},'storage',this.value)"></td>
+  <td><input type="number" min="0" value="${esc(x.ram)}" onchange="edit(${i},'ram',this.value)"></td>
+  <td><input type="number" min="0" value="${esc(x.battery)}" onchange="edit(${i},'battery',this.value)"></td>
+  <td><input type="number" value="${esc(x.buy)}" onchange="edit(${i},'buy',this.value)"></td>
+  <td><input type="number" value="${esc(x.sell)}" onchange="edit(${i},'sell',this.value)"></td>
+  <td><select onchange="edit(${i},'status',this.value)">
+  <option ${x.status==='متاح'?'selected':''}>متاح</option>
+  <option ${x.status==='مباع'?'selected':''}>مباع</option></select></td>
+  <td><input type="date" value="${esc(x.date)}" onchange="edit(${i},'date',this.value)"></td>
+  <td><input value="${esc(x.details)}" onchange="edit(${i},'details',this.value)"></td>
+  <td class="profit">${profit.toLocaleString('en-US')} ج</td>
+  <td><button class="del" onclick="removeRow(${i})">حذف</button></td>
+  </tr>`;
+ });
+ document.getElementById('rows').innerHTML=html;
+}
+function edit(i,k,v){current()[i][k]=v;save();render()}
+function removeRow(i){if(confirm('هل تريد حذف هذا الجهاز؟')){current().splice(i,1);save();render()}}
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+branch.addEventListener('change',render);
+load();render();addRow();
+</script>
+</body>
+</html>
