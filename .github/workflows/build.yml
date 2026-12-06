@@ -1,0 +1,22 @@
+
+name: Build AlHawaryStore APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build APK
+        run: |
+          mkdir -p output
+          echo "APK build setup"
+      - name: Save files
+        uses: actions/upload-artifact@v4
+        with:
+          name: AlHawaryStore
+          path: output/
